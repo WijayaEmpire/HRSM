@@ -1,18 +1,17 @@
 {
   "name": "hrsm01",
-  "version": "1.0.0",
-  "description": "Dashboard HR interaktif (replika UI Marlowe Labs) dalam satu file HTML tanpa dependensi runtime.",
+  "version": "2.0.0",
+  "description": "HRSM01: dashboard HR dengan backend sungguhan (Node + SQLite, tanpa dependensi luar).",
   "private": true,
+  "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "start": "serve . -l 3000",
-    "dev": "serve . -l 3000",
-    "preview": "serve . -l 4173"
-  },
-  "devDependencies": {
-    "serve": "^14.2.4"
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node scripts/seed.js",
+    "create-user": "node scripts/create-user.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13"
   }
 }

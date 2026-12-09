@@ -1,34 +1,77 @@
 # HRSM01
 
-Dashboard HR interaktif (replika UI Marlowe Labs) dalam satu file HTML tanpa dependensi. Empat area: People overview dengan konstelasi tim, Time off dengan kalender dan persetujuan cuti, Hiring pipeline dengan kanban drag-and-drop, dan Payroll dengan hitung mundur, donut biaya, dan waterfall gross-to-net. Tema terang dan gelap otomatis.
+Dashboard HR dengan backend sungguhan: **People, Time off, Hiring, Payroll**. Data disimpan di database SQLite dan semua halaman dihitung dari data itu, bukan dummy. Ada login, form input, dan tampilan terang/gelap otomatis.
 
-## Menjalankan
+Tanpa dependensi luar: backend memakai Node.js bawaan (`node:http`, `node:sqlite`). Tidak ada `npm install`.
 
-Cara tercepat: buka `index.html` langsung di browser.
+## Mulai cepat
 
-Dengan server lokal (butuh Node.js 18+):
+Butuh **Node.js 22.13 atau lebih baru**.
 
 ```bash
-npm install
-npm start
+# 1. (opsional) isi data demo supaya dashboard tidak kosong
+npm run seed
+
+# 2. jalankan
+ADMIN_EMAIL=anda@perusahaan.com ADMIN_PASSWORD='PasswordKuat123' npm start
 ```
 
-Lalu buka http://localhost:3000.
+Buka http://localhost:3000 dan login. Kalau `ADMIN_PASSWORD` tidak diisi, password acak dicetak **sekali** di terminal saat server pertama kali jalan.
 
-## Deploy ke GitHub Pages
+Untuk data asli, lewati langkah `seed`: mulai dari kosong lalu tambahkan orang lewat tombol **Add person**.
 
-1. Di GitHub: Settings → Pages → Source: **GitHub Actions**.
-2. Setiap push ke `main` otomatis dipublish lewat `.github/workflows/pages.yml`.
+| Perintah | Fungsi |
+| --- | --- |
+| `npm start` | Jalankan server |
+| `npm run dev` | Jalankan dengan auto-reload |
+| `npm run seed` | Isi data demo (`-- --force` untuk menimpa data HR yang ada) |
+| `npm run create-user -- email password [nama]` | Tambah pengguna, atau ganti password |
+
+## Yang bisa dilakukan
+
+- **People:** tambah, ubah, offboard, hapus karyawan. KPI headcount, tenure, attrition, dan konstelasi tim dihitung otomatis dari data.
+- **Time off:** kalender per bulan, request cuti, approve/decline, saldo cuti per orang, hari libur. Jatah cuti diatur di Settings.
+- **Hiring:** buat posisi, tambah kandidat, geser antar tahap dengan drag-and-drop, tandai hired atau reject. Funnel dan time-to-hire dihitung dari riwayat.
+- **Payroll:** gaji kotor dan bersih dari data karyawan, checklist run, review lalu catat payroll, daftar pembayaran mendatang, saldo rekening operasional.
+
+## Pengaturan penting (ikon slider di sebelah kiri)
+
+Persentase potongan (pajak, BPJS, pensiun) dan beban perusahaan **bukan aturan pajak resmi**: itu angka awal yang bisa kamu ubah. Sesuaikan dengan ketentuan perusahaanmu dan konsultasikan dengan akuntan atau konsultan pajak sebelum dipakai untuk menggaji sungguhan. Aplikasi ini mencatat dan menghitung estimasi, **tidak** mengirim uang atau melapor pajak.
+
+## Deploy
+
+Aplikasi ini server Node, jadi tidak bisa jalan di GitHub Pages. Pilih salah satu:
+
+**Docker / VPS**
+
+```bash
+docker build -t hrsm01 .
+docker run -d --name hrsm -p 3000:3000 \
+  -e ADMIN_EMAIL=anda@perusahaan.com -e ADMIN_PASSWORD='PasswordKuat123' \
+  -v hrsm-data:/data hrsm01
+```
+
+Volume `/data` menyimpan database. **Jangan hilangkan volume ini**, karena itu seluruh datamu.
+
+**Railway / Render / Fly.io:** deploy dari repo ini (terdeteksi sebagai Dockerfile), pasang disk permanen di `/data`, lalu set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `COOKIE_SECURE=1`, dan `TRUST_PROXY=1`. Pakai layanan yang menyediakan disk permanen. Disk sementara akan menghapus data tiap deploy.
+
+Selalu akses lewat **HTTPS** di internet. Lihat `.env.example` untuk semua variabel.
+
+## Backup
+
+Seluruh data ada di satu file SQLite (`data/hrsm.db`, atau `/data/hrsm.db` di Docker). Hentikan server atau salin juga file `-wal` bila ada, lalu simpan salinannya secara berkala.
+
+## Keamanan
+
+Password di-hash dengan scrypt, sesi memakai cookie HttpOnly bertanda tangan, login dibatasi 10 percobaan per 10 menit, semua query memakai parameter (aman dari SQL injection), tampilan meng-escape input (aman dari XSS), dan permintaan ubah data memeriksa Origin. Semua pengguna yang login punya akses penuh, termasuk data gaji. Berikan akun hanya kepada orang yang boleh melihatnya.
 
 ## Struktur
 
-| File | Fungsi |
-| --- | --- |
-| `index.html` | Seluruh aplikasi (HTML, CSS, JS) |
-| `package.json` | Skrip server lokal (`serve`) |
-| `.github/workflows/pages.yml` | Deploy otomatis ke GitHub Pages |
-
-## Catatan
-
-- Tidak ada library runtime. Satu-satunya sumber luar adalah font Figtree dari Google Fonts, dengan fallback font sistem jika offline.
-- Semua data adalah contoh (dummy) dan belum terhubung ke backend.
+```
+server/index.js    server HTTP dan semua rute API
+server/db.js       skema SQLite dan pengaturan
+server/stats.js    perhitungan: headcount, attrition, kalender, funnel, payroll
+server/auth.js     login, sesi, hash password
+public/index.html  seluruh tampilan (satu file, tanpa build)
+scripts/           seed data demo dan buat pengguna
+```
